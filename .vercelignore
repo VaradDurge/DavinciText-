@@ -1,0 +1,6 @@
+# Only the static UI is deployed; the engine (Python, WhisperX) runs on the user's machine.
+/*
+!/vercel.json
+!/davtext
+/davtext/*
+!/davtext/static

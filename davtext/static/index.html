@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DavinciText+ — Text+ captions for Resolve</title>
+<style>
+  :root {
+    --bg: #15161a; --panel: #1e2026; --line: #2d3038; --text: #e8e9ec; --dim: #9096a3;
+    --accent: #e8a33d; --accent-ink: #1b1305; --cap: #4f7cff; --cap-sel: #e8a33d; --cap-live: #3fbf7f; --err: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 80px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  /* grid children default to min-width:auto and would grow to the 10 000px-wide waveform spacer */
+  main > *, .panel { min-width: 0; }
+  #app { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .engine ol { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+  .engine code { background: #0c0d10; padding: 3px 7px; border-radius: 5px; font-size: 13px; user-select: all; }
+  .pulse { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-right: 8px; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+  h1 { margin: 0; font-size: 22px; letter-spacing: -0.01em; }
+  h1 span { color: var(--accent); }
+  h2 { margin: 0 0 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); font-weight: 600; }
+  .sub { color: var(--dim); margin-top: 4px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  .drop { border: 2px dashed var(--line); border-radius: 10px; padding: 30px; text-align: center; cursor: pointer; transition: border-color .15s, background .15s; }
+  .drop:hover, .drop.over, .drop:focus-visible { border-color: var(--accent); background: #e8a33d0d; outline: none; }
+  .drop strong { display: block; font-size: 16px; margin-bottom: 4px; }
+  .drop .file { color: var(--accent); margin-top: 8px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-top: 16px; }
+  label { display: grid; align-content: start; gap: 6px; font-size: 12px; color: var(--dim); font-weight: 600; }
+  select, input[type=text] {
+    background: #121317; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: inherit; width: 100%;
+  }
+  select:focus, input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .hint { font-weight: 400; color: var(--accent); font-size: 12px; }
+  .hint.dim { color: var(--dim); }
+  button { font: inherit; cursor: pointer; border-radius: 6px; border: 1px solid var(--line); background: #262932; color: var(--text); padding: 7px 12px; }
+  button:hover:not(:disabled) { border-color: var(--dim); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  .start { width: 100%; margin-top: 18px; padding: 15px; font-size: 17px; font-weight: 700; background: var(--accent); color: var(--accent-ink); border: 0; }
+  .bar { height: 10px; background: #121317; border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+  .bar > div { height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+  .status { display: flex; justify-content: space-between; margin-top: 8px; color: var(--dim); font-variant-numeric: tabular-nums; }
+  .error { color: var(--err); }
+  .stage { background: #0c0d10; border-radius: 8px; height: 96px; display: grid; place-items: center; font-size: 30px; font-weight: 700; text-align: center; padding: 0 16px; margin-bottom: 12px; }
+  audio { width: 100%; margin-bottom: 10px; }
+  .wave-wrap { position: relative; overflow-x: auto; overflow-y: hidden; border: 1px solid var(--line); border-radius: 8px; background: #0f1013; }
+  .wave-wrap canvas { position: sticky; left: 0; display: block; cursor: crosshair; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+  .row .grow { flex: 1; }
+  .editor { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: end; padding: 12px; background: #121317; border-radius: 8px; margin-top: 12px; }
+  .nudge { display: grid; gap: 4px; font-size: 12px; color: var(--dim); }
+  .nudge div { display: flex; gap: 4px; align-items: center; }
+  .nudge output { min-width: 98px; text-align: center; color: var(--text); font-variant-numeric: tabular-nums; }
+  .list { max-height: 340px; overflow: auto; margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td, th { padding: 5px 8px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+  th { position: sticky; top: 0; background: var(--panel); color: var(--dim); font-size: 12px; }
+  td input { padding: 4px 6px; }
+  tr.sel td { background: #e8a33d1f; }
+  tr.live td:first-child { box-shadow: inset 3px 0 var(--cap-live); }
+  .downloads { display: flex; gap: 10px; flex-wrap: wrap; }
+  .downloads button.primary { background: var(--accent); color: var(--accent-ink); border: 0; font-weight: 700; }
+  .howto ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+  pre { background: #0c0d10; padding: 12px; border-radius: 8px; overflow: auto; max-height: 360px; font-size: 12px; }
+  details summary { cursor: pointer; color: var(--dim); }
+  kbd { background: #2a2d35; border-radius: 4px; padding: 1px 5px; font-size: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>DavinciText<span>+</span></h1>
+    <div class="sub">Audio or video → word-accurate, editable Text+ captions for DaVinci Resolve 21 (Free). Runs entirely on this machine.</div>
+  </header>
+
+  <section class="panel engine" id="engine" hidden>
+    <h2>Start the local engine</h2>
+    <p class="sub" style="margin-top:0">Transcription runs on <strong>your</strong> computer, so your audio never leaves it. Start the engine once, then this page connects automatically.</p>
+    <ol>
+      <li>Install <a href="https://docs.astral.sh/uv/" style="color:var(--accent)">uv</a> and ffmpeg (macOS: <code>brew install uv ffmpeg</code>).</li>
+      <li>Run <code>uvx --from git+https://github.com/VaradDurge/DavinciText-.git davtext</code> in a terminal and leave it open. (First run downloads ~3 GB of models and libraries.) <a href="https://github.com/VaradDurge/DavinciText-" style="color:var(--accent)">Source on GitHub</a>.</li>
+      <li>When your browser asks to <strong>allow access to devices on your local network</strong>, click Allow (that is this page talking to the engine on your computer). Safari may block it; use Chrome, Edge or Firefox, or open <a href="http://127.0.0.1:8765" style="color:var(--accent)">127.0.0.1:8765</a> directly.</li>
+    </ol>
+    <p class="sub" style="margin-bottom:0"><span class="pulse" aria-hidden="true"></span>Waiting for the engine on 127.0.0.1:8765…</p>
+  </section>
+
+  <div id="app" hidden>
+  <section class="panel">
+    <h2>1 · File &amp; settings</h2>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose an audio or video file">
+      <strong>Drop an audio or video file here</strong>
+      <span class="sub">or click to choose · wav, mp3, m4a, mp4, mov</span>
+      <div class="file" id="fileName"></div>
+      <input type="file" id="file" accept=".wav,.mp3,.m4a,.mp4,.mov" hidden>
+    </div>
+    <div class="grid">
+      <label>Words per Text+
+        <select id="per"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+      </label>
+      <label>Timeline frame rate
+        <select id="fps"></select>
+        <span class="hint">Must match your Resolve timeline's frame rate.</span>
+      </label>
+      <label>Timeline start timecode
+        <input type="text" id="tc" value="01:00:00:00" spellcheck="false" autocomplete="off">
+        <span class="hint dim">Use ; before frames for drop-frame (29.97/59.94)</span>
+      </label>
+      <label>Language
+        <select id="lang"><option value="auto">Auto-detect</option></select>
+      </label>
+      <label>Model
+        <select id="model"></select>
+        <span class="hint dim">turbo: fast &amp; strong · large-v3: slowest, best</span>
+      </label>
+    </div>
+    <button class="start" id="start" disabled>Start</button>
+  </section>
+
+  <section class="panel" id="progressPanel" hidden>
+    <h2>2 · Processing</h2>
+    <div class="bar"><div id="bar"></div></div>
+    <div class="status"><span id="msg">Uploading…</span><span id="pct">0%</span></div>
+  </section>
+
+  <section class="panel" id="preview" hidden>
+    <h2>3 · Preview &amp; edit</h2>
+    <div class="stage" id="stage" aria-live="polite"></div>
+    <audio id="audio" controls preload="auto"></audio>
+    <div class="row">
+      <span class="sub">Zoom</span>
+      <input type="range" id="zoom" min="20" max="600" value="150" class="grow" aria-label="Waveform zoom">
+      <span class="sub" id="count"></span>
+    </div>
+    <div class="wave-wrap" id="waveWrap"><div id="spacer" style="height:1px"></div><canvas id="wave" height="170"></canvas></div>
+    <div class="sub" style="margin-top:6px">Click a block to select · drag its edges to trim · drag its middle to move · click empty space to seek · <kbd>Space</kbd> play/pause</div>
+
+    <div class="editor" id="editor" hidden>
+      <label>Caption text <input type="text" id="edText"></label>
+      <div class="nudge">Start
+        <div><button data-nudge="start:-1" aria-label="Start one frame earlier">−1f</button><output id="edStart"></output><button data-nudge="start:1" aria-label="Start one frame later">+1f</button></div>
+      </div>
+      <div class="nudge">End
+        <div><button data-nudge="end:-1" aria-label="End one frame earlier">−1f</button><output id="edEnd"></output><button data-nudge="end:1" aria-label="End one frame later">+1f</button></div>
+      </div>
+    </div>
+
+    <div class="list"><table><thead><tr><th>#</th><th>TC in</th><th>TC out</th><th>Frames</th><th style="width:100%">Text</th></tr></thead><tbody id="rows"></tbody></table></div>
+
+    <details style="margin-top:12px">
+      <summary>Test mode — text, seconds and frames for every caption</summary>
+      <pre id="report"></pre>
+    </details>
+  </section>
+
+  <section class="panel" id="exportPanel" hidden>
+    <h2>4 · Download</h2>
+    <div class="downloads">
+      <button class="primary" data-dl="lua">resolve_textplus.lua</button>
+      <button data-dl="oneline">resolve_textplus_oneline.lua</button>
+      <button data-dl="srt">captions.srt</button>
+      <button data-dl="words">words.json</button>
+      <button data-copy="lua">Copy script</button>
+      <button data-copy="oneline">Copy one-line script</button>
+    </div>
+    <div class="howto" style="margin-top:16px">
+      <h2>How to use in Resolve</h2>
+      <ol>
+        <li>Set your timeline to the same frame rate you chose (<strong id="howFps">24</strong> fps).</li>
+        <li>Drag a Text+ into the Media Pool and name it <strong>"Text+"</strong>. (Style it first; make it ~30 s long so long captions fit.)</li>
+        <li>Workspace › Console › Lua, paste the script, press Enter. If your console breaks multi-line pastes, use the one-line script.</li>
+      </ol>
+    </div>
+  </section>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

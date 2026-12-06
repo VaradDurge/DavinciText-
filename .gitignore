@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.lua
+*.srt
+words.json
+.vercel
+.ruff_cache/
+.DS_Store
