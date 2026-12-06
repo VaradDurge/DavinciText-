@@ -5,7 +5,8 @@ Everything runs locally: no accounts, no uploads to anyone, no tracking.
 
 ## Start
 
-Needs [uv](https://docs.astral.sh/uv/) and ffmpeg (`brew install uv ffmpeg` on macOS).
+Needs [uv](https://docs.astral.sh/uv/) and ffmpeg: `brew install uv ffmpeg` on macOS,
+`winget install astral-sh.uv Gyan.FFmpeg` on Windows (then open a new terminal).
 
 ```bash
 uvx --from git+https://github.com/VaradDurge/DavinciText-.git davtext       # no clone needed
@@ -14,9 +15,10 @@ git clone https://github.com/VaradDurge/DavinciText-.git && cd DavinciText- && u
 ```
 
 Open **http://127.0.0.1:8765**. The first run installs dependencies, and the first transcription downloads the
-models (~1.6 GB for `large-v3-turbo`, plus ~360 MB for each language's alignment model). Use `PORT=9000 uv run davtext` to change the port.
+models (~1.6 GB for `large-v3-turbo`, plus ~360 MB for each language's alignment model). Use `PORT=9000 uv run davtext` to change the port (PowerShell: `$env:PORT=9000; uv run davtext`).
 
-CPU works (on Macs it always runs on the CPU). An NVIDIA GPU with CUDA is used automatically if present.
+Works on macOS, Windows and Linux. CPU works (on Macs it always runs on the CPU). An NVIDIA GPU is used automatically
+on Linux; on Windows the default PyTorch install is CPU-only, so it runs on the CPU there too.
 
 ### Hosted UI
 
