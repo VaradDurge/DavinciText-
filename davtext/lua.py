@@ -49,17 +49,17 @@ local function tc_to_frames(tc, rate, drop)
 end
 local function find_clip(folder, wanted)
   local function norm(s) return string.lower((string.gsub(tostring(s or ""), "^%s*(.-)%s*$", "%1"))) end
-  for _, clip in pairs(folder:GetClipList() or {}) do
+  for _, clip in ipairs(folder:GetClipList() or {}) do
     if norm(clip:GetName()) == norm(wanted) then return clip end
   end
-  for _, sub in pairs(folder:GetSubFolderList() or {}) do
+  for _, sub in ipairs(folder:GetSubFolderList() or {}) do
     local hit = find_clip(sub, wanted)
     if hit then return hit end
   end
   return nil
 end
 local function text_tool(comp)
-  for _, t in pairs(comp:GetToolList(false, "TextPlus") or {}) do return t end
+  for _, t in ipairs(comp:GetToolList(false, "TextPlus") or {}) do return t end
   return comp:FindTool("Template")
 end
 local function set_text(item, text)

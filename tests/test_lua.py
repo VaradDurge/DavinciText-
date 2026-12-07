@@ -22,8 +22,8 @@ local function tool() local t = {v = "Custom Title"}
   return t end
 local template = {GetName = function() return "  text+ " end, GetClipProperty = function(_, k) if k == "FPS" then return CLIP_FPS end return "720" end}
 local other = {GetName = function() return "Interview.mov" end}
-local sub = {GetClipList = function() return HAS_TEMPLATE and {template} or {} end, GetSubFolderList = function() return {} end}
-local root = {GetClipList = function() return {other} end, GetSubFolderList = function() return {sub} end}
+local sub = {GetClipList = function() return HAS_TEMPLATE and {template, n = 1} or {n = 0} end, GetSubFolderList = function() return {n = 0} end}
+local root = {GetClipList = function() return {other, n = 1} end, GetSubFolderList = function() return {sub, n = 1} end}
 local tracks = 2
 local timeline = {
   GetSetting = function(_, k) if k == "timelineFrameRate" then return RATE end return "0" end,
@@ -43,7 +43,7 @@ function pool:AppendToTimeline(infos)
   local t = tool()
   -- source frames are counted at the clip's own rate, like Resolve
   local len = math.floor((i.endFrame - i.startFrame + 1) * tonumber(RATE) / tonumber(CLIP_FPS) + 0.5)
-  local comp = {FindTool = function(_, n) return n == "Template" and t or nil end, GetToolList = function() return {t} end}
+  local comp = {FindTool = function(_, n) return n == "Template" and t or nil end, GetToolList = function() return {t, n = 1} end}
   local item = {
     GetStart = function() return i.recordFrame + SHIFT end,
     GetEnd = function() return i.recordFrame + SHIFT + len + END_SKEW end,
